@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { onAuthStateChanged, sendEmailVerification, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
+import { createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
 import { doc, getDocFromServer } from "firebase/firestore";
 import { initializeClient } from "./firebase-client";
+import { householdRequest, Households } from "./households";
 
 type Client = NonNullable<ReturnType<typeof initializeClient>>;
 type Access = "checking" | "sign-in" | "verify" | "invite" | "superadmin" | "failed";
@@ -20,12 +21,17 @@ export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [invite, setInvite] = useState("");
+  const [register, setRegister] = useState(false);
 
   useEffect(() => {
     let revision = 0;
     const connection = initializeClient();
+    const readInvite = () => setInvite(new URLSearchParams(window.location.hash.slice(1)).get("invite") ?? "");
+    readInvite();
+    window.addEventListener("hashchange", readInvite);
     setClient(connection);
-    if (!connection) return;
+    if (!connection) return () => window.removeEventListener("hashchange", readInvite);
     const unsubscribe = onAuthStateChanged(connection.auth, async (account) => {
       const current = ++revision;
       setUser(account);
@@ -42,7 +48,7 @@ export default function Home() {
       }
       if (revision === current) setAccess(result);
     }, () => setAccess("failed"));
-    return () => { revision++; unsubscribe(); };
+    return () => { revision++; unsubscribe(); window.removeEventListener("hashchange", readInvite); };
   }, []);
 
   async function run(action: () => Promise<unknown>, failure: string, success = "") {
@@ -62,8 +68,18 @@ export default function Home() {
     event.preventDefault();
     if (!client || busy) return;
     const form = new FormData(event.currentTarget);
+    const email = String(form.get("email")).trim();
+    const password = String(form.get("password"));
+    if (invite && register) {
+      void run(async () => {
+        await householdRequest({ action: "check", code: invite, email });
+        const { user: account } = await createUserWithEmailAndPassword(client.auth, email, password);
+        await sendEmailVerification(account);
+      }, "Could not create an account. Check the invite and email, or sign in if you already have an account.", "Verification email sent.");
+      return;
+    }
     void run(
-      () => signInWithEmailAndPassword(client.auth, String(form.get("email")).trim(), String(form.get("password"))),
+      () => signInWithEmailAndPassword(client.auth, email, password),
       "Could not sign in. Check your email and password and try again.",
     );
   }
@@ -76,10 +92,14 @@ export default function Home() {
       {client !== null && access === "checking" && <p role="status">Checking your session…</p>}
       {access === "sign-in" && (
         <form onSubmit={submit}>
-          <h2>Adult sign-in</h2>
+          <h2>{invite && register ? "Create invited account" : "Adult sign-in"}</h2>
+          {invite && <p>Use the email address your household owner invited.</p>}
           <label>Email<input name="email" type="email" autoComplete="username" required /></label>
-          <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
-          <button disabled={busy}>Sign in</button>
+          <label>Password<input name="password" type="password" autoComplete={invite && register ? "new-password" : "current-password"} minLength={invite && register ? 12 : undefined} required /></label>
+          <button disabled={busy}>{invite && register ? "Create account" : "Sign in"}</button>
+          {invite && <button type="button" disabled={busy} onClick={() => { setRegister(!register); setMessage(""); }}>
+            {register ? "Use existing account" : "Create an account"}
+          </button>}
         </form>
       )}
       {access === "verify" && user && (
@@ -91,7 +111,10 @@ export default function Home() {
           )}>Send verification email</button>
         </section>
       )}
-      {access === "invite" && <section><h2>Invitation required</h2><p>Ask your household owner for access.</p></section>}
+      {user && (access === "invite" || access === "superadmin") && (
+        <Households key={user.uid} user={user} superadmin={access === "superadmin"} code={invite}
+          onJoined={() => { window.history.replaceState(null, "", window.location.pathname); setInvite(""); }} />
+      )}
       {access === "superadmin" && (
         <section>
           <h2>Platform superadmin</h2>

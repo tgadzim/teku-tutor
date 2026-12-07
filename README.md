@@ -22,6 +22,21 @@ For a live Firebase project, enable Email/Password, deploy the Firestore rules, 
 npm run bootstrap:superadmin -- YOUR_PROJECT_ID AUTH_UID --production
 ```
 
-The role and first-admin marker are created atomically. Re-running for the same active superadmin is safe. Switching to another UID requires a separate authorized recovery procedure. Platform roles are separate from household membership. Each verified account can check only its own role. Clients cannot assign roles, and household invitations and learner access are reserved for later issues.
+The role and first-admin marker are created atomically. Re-running for the same active superadmin is safe. Switching to another UID requires a separate authorized recovery procedure. Platform roles are separate from household membership. Each verified account can check only its own platform role.
+
+## Household admin invitations
+
+For local use, start the app with the server and browser connected to the emulators:
+
+```sh
+TEKU_FIREBASE_PROJECT_ID=demo-teku-tutor NEXT_PUBLIC_FIREBASE_EMULATORS=true \
+  FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run dev
+```
+
+Sign in as the superadmin, create a household, then open **Manage invitations**. Enter the invitee's email and share the generated link privately. The link expires after 48 hours and can be revoked before use. The raw link is shown at creation only. The app does not send invitation email.
+
+The invited adult opens the link, signs in or creates an account with the invited email address, verifies it, then accepts the invitation. After verifying, sign out and back in from the same invite page to refresh the session. Acceptance adds a household admin, not a platform superadmin. Learner-management permissions arrive with the learner module.
+
+For live hosting, set the server-only `TEKU_FIREBASE_PROJECT_ID` to the same project configured for the browser. Run the Next.js server with a dedicated runtime identity authorized to verify Firebase users and access Firestore via Application Default Credentials. Omit emulator variables. The emulator suite exercises the real invite endpoint on loopback port 4317.
 
 [Eskoba Blueprints](https://github.com/tgadzim/eskoba-blueprints) informs the planned lesson catalog, viewer and progress design. This scaffold uses original code.
