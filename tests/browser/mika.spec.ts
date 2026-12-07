@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Mika's Year 4 English result survives signing out and back in", async ({ page }) => {
+test("Mika's Year 4 English result survives signing out and stays separate from Rafi's plan", async ({ page }) => {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const select = (name: string) => page.getByRole("combobox", { name, exact: true });
   const note = "Dummy browser test: found “at the library” and missed the dry-leaf count.";
@@ -64,4 +64,17 @@ test("Mika's Year 4 English result survives signing out and back in", async ({ p
   await expect(page.getByRole("textbox", { name: "Observation or supporting phrase" })).toHaveValue(note);
   await expect(select("Mastery")).toHaveValue("Practising");
   await expect(page.getByLabel("Follow-up date", { exact: true })).toHaveValue(followUp);
+
+  await test.step("Switch to Rafi and back without leaking Mika’s progress", async () => {
+    await select("Active learner").selectOption({ label: "Rafi · Year 2 · 2027" });
+    await expect(page.getByRole("heading", { name: "Rafi’s weekly plan" })).toBeVisible();
+    await expect(page.getByText("No lessons scheduled this week.", { exact: true })).toBeVisible();
+    await expect(lesson).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Observation or supporting phrase" })).toHaveCount(0);
+
+    await selectMika();
+    await expect(lesson.getByText(/Completed · 4\/5 · Practising/)).toBeVisible();
+    await lesson.getByText("Record progress", { exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Observation or supporting phrase" })).toHaveValue(note);
+  });
 });
