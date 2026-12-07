@@ -8,3 +8,8 @@ ul { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(
 li { padding: 1.4rem; background: #fff; border: 1px solid #d5dfd1; border-radius: 1rem; }
 li strong { display: block; font-size: 1.35rem; }
 li span { color: #355e50; }
+form { max-width: 24rem; }
+label { display: block; margin-bottom: 1rem; font-weight: 650; }
+input { display: block; width: 100%; margin-top: .3rem; padding: .65rem; border: 1px solid #526c61; border-radius: .45rem; font: inherit; }
+button { margin: .5rem .5rem .5rem 0; padding: .65rem 1rem; border: 0; border-radius: .45rem; background: #235443; color: white; font: inherit; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }

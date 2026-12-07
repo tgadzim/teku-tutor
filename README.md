@@ -6,6 +6,22 @@ Teku Tutor is a family learning app. This foundation includes a Next.js preview 
 
 With Node.js 24, npm and Java 21 on your PATH, run `npm ci`. Use `npm run dev` to open the preview at port 3000. In a separate terminal, run `npm run emulators` to start Auth, Firestore, Storage and the emulator dashboard on port 4000.
 
-Run `npm run typecheck`, `npm run build` and `npm run test:rules` to reproduce CI. Stop interactive emulators before starting the rules suite because it starts and stops its own instances on the same ports. Everything runs against the demo project ID. Application sign-in, invitations and household access are later issues. All client reads and writes are denied in this foundation.
+Run `npm run typecheck`, `npm run build` and `npm run test:rules` to reproduce CI. Stop interactive emulators before starting the suite because it starts and stops its own instances on the same ports. The suite provisions fictional accounts against the demo project ID.
+
+## Adult sign-in and first superadmin
+
+Start the emulators and run `NEXT_PUBLIC_FIREBASE_EMULATORS=true npm run dev`. Add a dummy email/password user in the Auth emulator dashboard. Sign in, request the verification email, and open the verification link printed by the Auth emulator. Copy the user's Auth UID and run:
+
+```sh
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run bootstrap:superadmin -- demo-teku-tutor AUTH_UID --emulator
+```
+
+For a live Firebase project, enable Email/Password, deploy the Firestore rules, and configure the app with `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_API_KEY`, and `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`. Create the intended adult account through Firebase administration, have the owner verify the address, and confirm the UID in Firebase Auth. From a trusted workstation with Google Application Default Credentials authorized to read Firebase Auth users and write Firestore in the target project, run:
+
+```sh
+npm run bootstrap:superadmin -- YOUR_PROJECT_ID AUTH_UID --production
+```
+
+The role and first-admin marker are created atomically. Re-running for the same active superadmin is safe. Switching to another UID requires a separate authorized recovery procedure. Platform roles are separate from household membership. Each verified account can check only its own role. Clients cannot assign roles, and household invitations and learner access are reserved for later issues.
 
 [Eskoba Blueprints](https://github.com/tgadzim/eskoba-blueprints) informs the planned lesson catalog, viewer and progress design. This scaffold uses original code.
