@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: "./tests/browser",
   forbidOnly: Boolean(process.env.CI),
   timeout: 60_000,
-  use: { baseURL, browserName: "chromium", trace: "retain-on-failure" },
+  use: { baseURL, browserName: "chromium", trace: "retain-on-failure", actionTimeout: 10_000 },
   webServer: {
     command: "npm run demo:dev -- --port 4318",
     url: baseURL,

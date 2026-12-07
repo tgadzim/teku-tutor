@@ -27,6 +27,7 @@ function malaysiaToday() {
 
 export function LearningWorkspace({ householdId, user, emulator }: { householdId: string; user: User; emulator: boolean }) {
   const [learners, setLearners] = useState<Learner[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [selected, setSelected] = useState("");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
@@ -36,7 +37,12 @@ export function LearningWorkspace({ householdId, user, emulator }: { householdId
   useEffect(() => {
     let active = true;
     householdRequest<{ learners: Learner[] }>({ action: "learners", householdId }, user)
-      .then((result) => { if (active) setLearners(result.learners); })
+      .then((result) => {
+        if (active) {
+          setLearners(result.learners);
+          setLoaded(true);
+        }
+      })
       .catch((error: Error) => { if (active) setError(error.message); });
     return () => { active = false; };
   }, [householdId, user]);
@@ -68,7 +74,7 @@ export function LearningWorkspace({ householdId, user, emulator }: { householdId
       <option value="">Choose a learner</option>
       {learners.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.level} · {item.year}</option>)}
     </select></label>
-    {emulator && <button disabled={busy} onClick={() => void update("sampleLearners", {})}>Load fictional profiles</button>}
+    {emulator && <button disabled={busy || !loaded} onClick={() => void update("sampleLearners", {})}>Load fictional profiles</button>}
     {active && <button disabled={busy} onClick={() => setEditing(!editing)}>{editing ? "Cancel edit" : "Edit learner"}</button>}
     <details key={editing ? active?.id : "add"} open={editing || !learners.length || undefined}>
       <summary>{editing ? "Edit learner profile" : "Add learner"}</summary>
@@ -78,7 +84,7 @@ export function LearningWorkspace({ householdId, user, emulator }: { householdId
         <label>Level<select name="level" defaultValue={editing ? active?.level : "Year 4"}>
           {levels.map((level) => <option key={level}>{level}</option>)}
         </select></label>
-        <button disabled={busy}>Save profile</button>
+        <button disabled={busy || !loaded}>Save profile</button>
       </form>
     </details>
     <p role="status">{error}</p>

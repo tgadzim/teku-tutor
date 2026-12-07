@@ -63,6 +63,7 @@ export function Households({ user, superadmin, code, onJoined, emulator }: {
 
   return (
     <section>
+      {homes === null && !message && <p role="status">Loading households…</p>}
       {code && <div>
         <h2>Household admin invitation</h2>
         <p>Accept with the verified email address the owner invited.</p>
@@ -88,7 +89,7 @@ export function Households({ user, superadmin, code, onJoined, emulator }: {
       </>}
       {superadmin && <form onSubmit={create}>
         <label>Household name<input name="name" maxLength={80} required /></label>
-        <button disabled={busy}>Create household</button>
+        <button disabled={busy || homes === null}>Create household</button>
       </form>}
       {owner && <>
         <h2>Invitations for {owner.name}</h2>
