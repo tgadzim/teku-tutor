@@ -8,6 +8,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "emulators": "firebase emulators:start --project demo-teku-tutor",
     "test:rules": "firebase emulators:exec --project demo-teku-tutor 'node --test tests/*.test.mjs'",
+    "test:e2e": "firebase emulators:exec --project demo-teku-tutor 'npm run demo:account && playwright test'",
     "bootstrap:superadmin": "node scripts/bootstrap-superadmin.mjs",
     "demo:account": "FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/demo-account.mjs",
     "demo:dev": "TEKU_FIREBASE_PROJECT_ID=demo-teku-tutor NEXT_PUBLIC_FIREBASE_EMULATORS=true FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 next dev --hostname 127.0.0.1"
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

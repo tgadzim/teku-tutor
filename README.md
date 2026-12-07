@@ -11,6 +11,10 @@ Teku Tutor is a family learning app. The first prototype includes an invite-only
 
 The prototype stores observations as text evidence. File uploads, a multi-lesson authoring system, teacher review accounts and a full-year curriculum library are outside this first slice. The Year 4 curriculum mapping is a candidate until the applicable 2027 KPM document and school stream are verified. Emulator data resets when the emulators stop unless exported.
 
+## Browser regression test
+
+Run `npx playwright install chromium`, then `npm run test:e2e` with Java 21 on your PATH. Stop any interactive Firebase emulators before running this command because the test needs those ports for its disposable environment. GitHub Actions runs the same test and retains a Playwright trace on failure. The test completes Mika's lesson with a synthetic score, then signs out, signs back in, and checks every saved field.
+
 ## Run locally
 
 With Node.js 24, npm and Java 21 on your PATH, run `npm ci`. Use `npm run dev` to open the preview at port 3000. In a separate terminal, run `npm run emulators` to start Auth, Firestore, Storage and the emulator dashboard on port 4000.
