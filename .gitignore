@@ -1,0 +1,10 @@
+/node_modules/
+/.next/
+/.firebase/
+/firebase-export-*/
+/.env*
+*.log
+*.tsbuildinfo
+/next-env.d.ts
+.DS_Store
+TEKU_TUTOR_*.md
