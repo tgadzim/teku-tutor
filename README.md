@@ -1,6 +1,15 @@
 # Teku Tutor
 
-Teku Tutor is a family learning app. This foundation includes a Next.js preview with three fictional profiles and Firebase security checks against local emulators.
+Teku Tutor is a family learning app. The first prototype includes an invite-only household workspace, private learner profiles, a weekly planner and one Year 4 English lesson.
+
+## Try the prototype
+
+1. Run `npm ci`, then start Firebase with `npm run emulators`.
+2. In another terminal, run `npm run demo:account`, then `npm run demo:dev`. Use the fictional credentials printed by the first command at http://127.0.0.1:3000.
+3. Create a household, open its learning workspace, load the fictional profiles, and select Mika. Schedule **The class garden visit** for a 2027 date in the displayed week.
+4. Open the lesson and follow the parent guide. Record completion, score, support level, observation, mastery and a follow-up separately.
+
+The prototype stores observations as text evidence. File uploads, a multi-lesson authoring system, teacher review accounts and a full-year curriculum library are outside this first slice. The Year 4 curriculum mapping is a candidate until the applicable 2027 KPM document and school stream are verified. Emulator data resets when the emulators stop unless exported.
 
 ## Run locally
 
@@ -35,7 +44,7 @@ TEKU_FIREBASE_PROJECT_ID=demo-teku-tutor NEXT_PUBLIC_FIREBASE_EMULATORS=true \
 
 Sign in as the superadmin, create a household, then open **Manage invitations**. Enter the invitee's email and share the generated link privately. The link expires after 48 hours and can be revoked before use. The raw link is shown at creation only. The app does not send invitation email.
 
-The invited adult opens the link, signs in or creates an account with the invited email address, verifies it, then accepts the invitation. After verifying, sign out and back in from the same invite page to refresh the session. Acceptance adds a household admin, not a platform superadmin. Learner-management permissions arrive with the learner module.
+The invited adult opens the link, signs in or creates an account with the invited email address, verifies it, then accepts the invitation. After verifying, sign out and back in from the same invite page to refresh the session. Household admins can manage learner profiles and lesson progress in their own household.
 
 For live hosting, set the server-only `TEKU_FIREBASE_PROJECT_ID` to the same project configured for the browser. Run the Next.js server with a dedicated runtime identity authorized to verify Firebase users and access Firestore via Application Default Credentials. Omit emulator variables. The emulator suite exercises the real invite endpoint on loopback port 4317.
 

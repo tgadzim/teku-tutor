@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { learning, learningActions, LearningError } from "./learning";
 
 export const runtime = "nodejs";
 
@@ -21,7 +22,7 @@ function firebase() {
   }
   const app = getApps().find(({ name }) => name === "teku-households") ??
     initializeApp(local ? { projectId } : { projectId, credential: applicationDefault() }, "teku-households");
-  return { auth: getAuth(app), db: getFirestore(app) };
+  return { auth: getAuth(app), db: getFirestore(app), local };
 }
 
 function value(input: unknown, pattern: RegExp, message: string) {
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
     } catch {
       throw new RequestError(400, "Invalid request.");
     }
-    const { db, auth } = firebase();
+    const { db, auth, local } = firebase();
     const action = body.action;
     if (action === "check") {
       const code = value(body.code, /^[a-f0-9]{64}$/, "Invalid invitation link.");
@@ -114,9 +115,10 @@ export async function POST(request: Request) {
       return Response.json({ id });
     }
 
-    if (!["issue", "revoke", "invitations"].includes(action)) throw new RequestError(400, "Unknown action.");
+    if (![...learningActions, "issue", "revoke", "invitations"].includes(action)) throw new RequestError(400, "Unknown action.");
     const id = value(body.householdId, /^[A-Za-z0-9]{20}$/, "Invalid household.");
     const household = db.collection("households").doc(id);
+    if (learningActions.includes(action)) return Response.json(await learning(db, household, uid, body, local));
     const owner = household.collection("members").doc(uid);
     const invitations = db.collection("householdInvites");
     if (action === "invitations") {
@@ -153,7 +155,7 @@ export async function POST(request: Request) {
     });
     return code ? Response.json({ code, expiresAt }, { status: 201 }) : Response.json({ ok: true });
   } catch (error) {
-    if (error instanceof RequestError) return Response.json({ error: error.message }, { status: error.status });
+    if (error instanceof RequestError || error instanceof LearningError) return Response.json({ error: error.message }, { status: error.status });
     return Response.json({ error: "Household request failed. Try again." }, { status: 500 });
   }
 }

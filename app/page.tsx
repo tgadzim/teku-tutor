@@ -4,7 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
 import { doc, getDocFromServer } from "firebase/firestore";
 import { initializeClient } from "./firebase-client";
-import { householdRequest, Households } from "./households";
+import { Households } from "./households";
+import { householdRequest } from "./household-request";
 
 type Client = NonNullable<ReturnType<typeof initializeClient>>;
 type Access = "checking" | "sign-in" | "verify" | "invite" | "superadmin" | "failed";
@@ -112,7 +113,7 @@ export default function Home() {
         </section>
       )}
       {user && (access === "invite" || access === "superadmin") && (
-        <Households key={user.uid} user={user} superadmin={access === "superadmin"} code={invite}
+        <Households key={user.uid} user={user} superadmin={access === "superadmin"} code={invite} emulator={client?.emulator ?? false}
           onJoined={() => { window.history.replaceState(null, "", window.location.pathname); setInvite(""); }} />
       )}
       {access === "superadmin" && (

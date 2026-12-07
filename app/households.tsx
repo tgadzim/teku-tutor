@@ -2,21 +2,14 @@
 
 import type { User } from "firebase/auth";
 import { useEffect, useState, type FormEvent } from "react";
+import { LearningWorkspace } from "./learning-workspace";
+import { householdRequest } from "./household-request";
 
 type Household = { id: string; name: string; role: "owner" | "admin" };
 type Invitation = { id: string; email: string; status: string; expiresAt: number };
 
-export async function householdRequest<T>(body: Record<string, string>, user?: User) {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
-  const response = await fetch("/api/households", { method: "POST", headers, body: JSON.stringify(body) });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error ?? "Household request failed.");
-  return result as T;
-}
-
-export function Households({ user, superadmin, code, onJoined }: {
-  user: User; superadmin: boolean; code: string; onJoined: () => void;
+export function Households({ user, superadmin, code, onJoined, emulator }: {
+  user: User; superadmin: boolean; code: string; onJoined: () => void; emulator: boolean;
 }) {
   const [homes, setHomes] = useState<Household[] | null>(null);
   const [message, setMessage] = useState("");
@@ -24,6 +17,7 @@ export function Households({ user, superadmin, code, onJoined }: {
   const [selection, setSelection] = useState("");
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [link, setLink] = useState("");
+  const [learningHome, setLearningHome] = useState("");
   const owner = homes?.find((home) => home.id === selection && home.role === "owner");
 
   useEffect(() => {
@@ -84,6 +78,7 @@ export function Households({ user, superadmin, code, onJoined }: {
         <h2>Your households</h2>
         <ul>{homes.map(({ id, name, role }) => <li key={id}>
           <strong>{name}</strong><span>{role === "owner" ? "Owner" : "Household admin"}</span>
+          <div><button onClick={() => setLearningHome(id)}>Open learning workspace</button></div>
           {role === "owner" && <div><button disabled={busy} onClick={() => void run(async () => {
             await loadInvites(id);
             setLink("");
@@ -112,6 +107,7 @@ export function Households({ user, superadmin, code, onJoined }: {
         </li>)}</ul>
       </>}
       <p role="status">{message}</p>
+      {learningHome && <LearningWorkspace key={learningHome} householdId={learningHome} user={user} emulator={emulator} />}
     </section>
   );
 }

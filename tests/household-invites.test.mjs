@@ -109,6 +109,35 @@ test("household owner can issue and revoke invites; only the verified invitee ca
   const audit = await db.collection(`households/${householdId}/audit`).get();
   assert.equal(audit.docs.filter((item) => item.get("action") === "invite.accepted").length, 1);
 
+  const workspace = (action, fields = {}, account = invitee) => call({ action, householdId, ...fields }, account);
+  assert.equal((await workspace("learners", {}, outsider)).status, 403);
+  assert.equal((await workspace("sampleLearners", {}, owner)).status, 200);
+  assert.equal((await workspace("sampleLearners", {}, owner)).status, 200);
+  assert.equal((await workspace("learners")).body.learners.length, 3);
+  const newProfile = await workspace("saveLearner", { name: "Dummy learner", year: "2027", level: "Year 4" });
+  assert.equal(newProfile.status, 200);
+  assert.equal((await workspace("saveLearner", { learnerId: newProfile.body.id, name: "Edited learner", year: "2027", level: "Year 4" })).status, 200);
+  assert.equal((await workspace("learners")).body.learners.find(({ id }) => id === newProfile.body.id).name, "Edited learner");
+  const fields = { learnerId: "sample-mika", day: "2027-01-06" };
+  assert.equal((await workspace("schedule", { ...fields, learnerId: "sample-rafi" })).status, 400);
+  assert.equal((await workspace("schedule", fields, outsider)).status, 403);
+  assert.equal((await workspace("schedule", fields)).status, 200);
+  assert.equal((await workspace("record", {
+    ...fields, complete: "true", score: "4", support: "Independent", note: "Dummy reading evidence",
+    mastery: "Not yet judged", followUp: "2027-01-12",
+  })).status, 200);
+  assert.equal((await workspace("schedule", fields)).status, 200);
+  const week = { learnerId: "sample-mika", from: "2027-01-04", to: "2027-01-10" };
+  const recorded = await workspace("plan", week, owner);
+  assert.equal(recorded.body.entries.length, 1);
+  assert.equal(recorded.body.entries[0].version, "year4-english-garden-v1");
+  assert.equal(recorded.body.entries[0].complete, true);
+  assert.equal(recorded.body.entries[0].score, 4);
+  assert.equal(recorded.body.entries[0].mastery, "Not yet judged");
+  assert.equal(recorded.body.entries[0].note, "Dummy reading evidence");
+  assert.equal((await workspace("plan", week, outsider)).status, 403);
+  assert.deepEqual((await workspace("plan", { ...week, learnerId: "sample-rafi" })).body.entries, []);
+
   const existingAccountInvite = await issue(outsider.email);
   assert.equal((await call({ action: "accept", code: existingAccountInvite.body.code }, outsider)).status, 200);
 });
